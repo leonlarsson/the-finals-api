@@ -35,6 +35,10 @@ const clubMemberSchema = z.object({
 
 const clubReturnSchema = z.object({
   clubTag: z.string().openapi({ description: "The club tag.", example: "EMBRK" }),
+  officialClubName: z.string().nullable().openapi({
+    description: "The club's official name. Null unless the club is a recognized esports organization.",
+    example: "Five Fears",
+  }),
   members: clubMemberSchema
     .array()
     .openapi({ description: "Members of this club. Only users in the top 10K of any relevant leaderboard show here." }),
@@ -58,6 +62,15 @@ const searchReturnSchema = z.object({
   count: z.number().openapi({ description: "The number of unique clubs returned. Capped at 1,000." }),
   clubs: clubReturnSchema.array(),
 });
+
+// Takes the newest named board since clubs can be renamed between seasons and older boards have no name at all
+const getOfficialClubName = (rows: { officialClubName: string | null; updatedAt: number }[]) => {
+  let latest: { officialClubName: string | null; updatedAt: number } | undefined;
+  for (const row of rows) {
+    if (row.officialClubName && (!latest || row.updatedAt > latest.updatedAt)) latest = row;
+  }
+  return latest?.officialClubName ?? null;
+};
 
 const notFoundSchema = z.object({
   error: z.string(),
@@ -134,6 +147,7 @@ export const registerClubRoutes = (app: App) => {
     return c.json(
       {
         clubTag: rankingRows[0].clubTag,
+        officialClubName: getOfficialClubName(rankingRows),
         members: memberRows.map((row) => ({ name: row.name })),
         leaderboards: rankingRows.map((row) => ({
           leaderboardId: row.leaderboardId,
@@ -254,14 +268,15 @@ export const registerClubRoutes = (app: App) => {
       names.push({ name: row.name });
     }
 
-    const clubsMap = new Map<string, z.infer<typeof clubEntrySchema>[]>();
+    const clubsMap = new Map<string, { rows: typeof rows; leaderboards: z.infer<typeof clubEntrySchema>[] }>();
     for (const row of rows) {
-      let leaderboards = clubsMap.get(row.clubTag);
-      if (!leaderboards) {
-        leaderboards = [];
-        clubsMap.set(row.clubTag, leaderboards);
+      let club = clubsMap.get(row.clubTag);
+      if (!club) {
+        club = { rows: [], leaderboards: [] };
+        clubsMap.set(row.clubTag, club);
       }
-      leaderboards.push({
+      club.rows.push(row);
+      club.leaderboards.push({
         leaderboardId: row.leaderboardId,
         totalValue: row.totalValue,
         memberCount: row.memberCount,
@@ -270,10 +285,11 @@ export const registerClubRoutes = (app: App) => {
       });
     }
 
-    const clubs = Array.from(clubsMap, ([clubTag, leaderboards]) => ({
+    const clubs = Array.from(clubsMap, ([clubTag, club]) => ({
       clubTag,
+      officialClubName: getOfficialClubName(club.rows),
       members: namesByClubTag.get(clubTag) ?? [],
-      leaderboards,
+      leaderboards: club.leaderboards,
     }));
 
     return c.json(

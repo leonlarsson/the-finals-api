@@ -25,7 +25,7 @@ const getRank = (entry: BaseUser | ClubBaseUser) => {
 
 // 15 params per row, D1's real limit is ~100 per statement (not sqlite's usual 999), stay under 8.
 const ROWS_PER_STATEMENT = 6;
-// 6 params per row for club_rankings, more headroom than leaderboard_entries' wider rows.
+// 7 params per row for club_rankings, more headroom than leaderboard_entries' wider rows.
 const CLUB_ROWS_PER_STATEMENT = 12;
 // Statements grouped into one db.batch() call, so this is one network round-trip, not many.
 const STATEMENTS_PER_BATCH = 50;
@@ -121,6 +121,9 @@ export const refreshClubRankings = async (db: DrizzleD1Database, leaderboardIds:
       // aliased to avoid colliding with club_rankings' own total_value/member_count once joined below
       totalValue: sql<number>`SUM(${leaderboardEntries.value})`.as("computed_total_value"),
       memberCount: sql<number>`COUNT(*)`.as("computed_member_count"),
+      officialClubName: sql<string | null>`MAX(NULLIF(${leaderboardEntries.officialClubName}, ''))`.as(
+        "computed_official_club_name",
+      ),
     })
     .from(leaderboardEntries)
     .where(and(leaderboardIdFilter, isNotNull(leaderboardEntries.clubTag), sql`${leaderboardEntries.clubTag} != ''`))
@@ -135,6 +138,7 @@ export const refreshClubRankings = async (db: DrizzleD1Database, leaderboardIds:
       clubTag: clubTotals.clubTag,
       totalValue: clubTotals.totalValue,
       memberCount: clubTotals.memberCount,
+      officialClubName: clubTotals.officialClubName,
       clubRank: sql<number>`RANK() OVER (PARTITION BY ${clubTotals.leaderboardId} ORDER BY ${clubTotals.totalValue} DESC)`,
     })
     .from(clubTotals);
@@ -145,6 +149,7 @@ export const refreshClubRankings = async (db: DrizzleD1Database, leaderboardIds:
       clubTag: clubRankings.clubTag,
       totalValue: clubRankings.totalValue,
       memberCount: clubRankings.memberCount,
+      officialClubName: clubRankings.officialClubName,
     })
     .from(clubRankings)
     .where(sql`${clubRankings.leaderboardId} IN (SELECT value FROM json_each(${JSON.stringify(leaderboardIds)}))`);
@@ -159,6 +164,7 @@ export const refreshClubRankings = async (db: DrizzleD1Database, leaderboardIds:
     totalValue: number;
     memberCount: number;
     clubRank: number;
+    officialClubName: string | null;
     updatedAt: number;
   }[] = [];
   for (const fresh of freshClubs) {
@@ -167,7 +173,12 @@ export const refreshClubRankings = async (db: DrizzleD1Database, leaderboardIds:
     const key = `${fresh.leaderboardId}:${clubTag}`;
     freshKeys.add(key);
     const existing = existingByKey.get(key);
-    if (!existing || existing.totalValue !== fresh.totalValue || existing.memberCount !== fresh.memberCount) {
+    if (
+      !existing ||
+      existing.totalValue !== fresh.totalValue ||
+      existing.memberCount !== fresh.memberCount ||
+      existing.officialClubName !== fresh.officialClubName
+    ) {
       rows.push({ ...fresh, clubTag, updatedAt: now });
     }
   }
@@ -182,10 +193,11 @@ export const refreshClubRankings = async (db: DrizzleD1Database, leaderboardIds:
           totalValue: sql`excluded.total_value`,
           memberCount: sql`excluded.member_count`,
           clubRank: sql`excluded.club_rank`,
+          officialClubName: sql`excluded.official_club_name`,
           updatedAt: sql`excluded.updated_at`,
         },
         // clubRank reshuffles on its own when other clubs move; only write on a real stat change
-        setWhere: sql`${clubRankings.totalValue} != excluded.total_value OR ${clubRankings.memberCount} != excluded.member_count`,
+        setWhere: sql`${clubRankings.totalValue} != excluded.total_value OR ${clubRankings.memberCount} != excluded.member_count OR ${clubRankings.officialClubName} IS NOT excluded.official_club_name`,
       });
 
   const statements = [];

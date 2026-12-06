@@ -42,6 +42,7 @@ export const clubRankings = sqliteTable(
     totalValue: integer("total_value").notNull(),
     memberCount: integer("member_count").notNull(),
     clubRank: integer("club_rank").notNull(),
+    officialClubName: text("official_club_name"),
     updatedAt: integer("updated_at").notNull(),
   },
   (table) => [
