@@ -21,6 +21,11 @@ export const responseMetaSchema = z
     returnCountOnly: z
       .boolean()
       .openapi({ description: "Whether the response only contains the count of the leaderboard.", example: false }),
+    limit: z
+      .number()
+      .optional()
+      .openapi({ description: "The maximum number of entries returned, if set.", example: 10 }),
+    offset: z.number().optional().openapi({ description: "The number of entries skipped.", example: 0 }),
   })
   .openapi({
     title: "Response Meta",

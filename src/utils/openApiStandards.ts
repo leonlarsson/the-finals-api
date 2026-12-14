@@ -3,7 +3,9 @@ import {
   leaderboardClubTagQuerySchema,
   leaderboardCountQuerySchema,
   leaderboardExactClubTagQuerySchema,
+  leaderboardLimitQuerySchema,
   leaderboardNameQuerySchema,
+  leaderboardOffsetQuerySchema,
   leaderboardPlatformParamSchema,
 } from "../schemas/requests";
 import {
@@ -20,6 +22,8 @@ export const standardQueryParams = () =>
     name: leaderboardNameQuerySchema,
     clubTag: leaderboardClubTagQuerySchema,
     exactClubTag: leaderboardExactClubTagQuerySchema,
+    limit: leaderboardLimitQuerySchema,
+    offset: leaderboardOffsetQuerySchema,
   });
 
 export const standardPlatformPathParam = (apiRoute: BaseAPIRoute) =>

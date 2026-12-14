@@ -24,7 +24,7 @@ export const registerLeaderboardRoutes = (app: App) => {
         ? `/v1/leaderboard/${apiRoute.id}/{platform}`
         : `/v1/leaderboard/${apiRoute.id}`,
       middleware: [
-        withSearchParams(["name", "count", "clubTag", "exactClubTag"]),
+        withSearchParams(["name", "count", "clubTag", "exactClubTag", "limit", "offset"]),
         cache(`v1-leaderboard-${apiRoute.id}`, apiRoute.cacheMinutes),
       ],
       request: {
@@ -42,7 +42,14 @@ export const registerLeaderboardRoutes = (app: App) => {
       // TODO: Figure out a type-safe way to handle this
       // @ts-expect-error I am unable to use c.req.valid("param") because route.request.params can (and should be) be undefined if the api route does not require a platform
       const { platform } = c.req.param();
-      const { count: returnCountOnly, name, clubTag, exactClubTag: useExactClubTag } = c.req.valid("query");
+      const {
+        count: returnCountOnly,
+        name,
+        clubTag,
+        exactClubTag: useExactClubTag,
+        limit,
+        offset = 0,
+      } = c.req.valid("query");
       const nameFilter = name;
       const normalizedClubTag = clubTag?.toLowerCase();
 
@@ -109,9 +116,11 @@ export const registerLeaderboardRoutes = (app: App) => {
               clubTagFilter: apiRoute.hasClubData ? normalizedClubTag : undefined,
               exactClubTag: apiRoute.hasClubData ? useExactClubTag : undefined,
               returnCountOnly,
+              limit,
+              offset,
             },
             count: filteredData.length,
-            data: returnCountOnly ? [] : filteredData,
+            data: returnCountOnly ? [] : filteredData.slice(offset, limit === undefined ? undefined : offset + limit),
           } satisfies z.infer<ReturnType<typeof leaderboard200ResponseSchema>>,
           200,
         );

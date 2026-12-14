@@ -48,3 +48,32 @@ export const leaderboardExactClubTagQuerySchema = booleanQuerySchema("exactClubT
   description: "Whether to filter by exact club tag. Will only work in leaderboards that support club tags.",
   example: "true",
 });
+
+export const leaderboardLimitQuerySchema = z.coerce
+  .number()
+  .int()
+  .min(1)
+  .max(10_000)
+  .optional()
+  .openapi({
+    param: {
+      name: "limit",
+      in: "query",
+    },
+    description: "Maximum number of entries to return, applied after filters.",
+    example: 10,
+  });
+
+export const leaderboardOffsetQuerySchema = z.coerce
+  .number()
+  .int()
+  .min(0)
+  .optional()
+  .openapi({
+    param: {
+      name: "offset",
+      in: "query",
+    },
+    description: "Number of entries to skip, applied after filters. Defaults to 0.",
+    example: 0,
+  });
