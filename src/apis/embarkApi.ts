@@ -1,6 +1,7 @@
 import type { ZodSchema } from "zod";
 import { orfSchema } from "../schemas/leaderboards/orf";
 import { season12Schema } from "../schemas/leaderboards/season12";
+import { season12BlastOffSchema } from "../schemas/leaderboards/season12BlastOff";
 import { season12PointBreakSchema } from "../schemas/leaderboards/season12PointBreak";
 import { season12PowerShiftSchema } from "../schemas/leaderboards/season12PowerShift";
 import { season12QuickCashSchema } from "../schemas/leaderboards/season12QuickCash";
@@ -48,6 +49,10 @@ export const embarkApi = {
   season12SoloShowdown: {
     url: "https://id.embark.games/the-finals/leaderboards/s12ss",
     zodSchema: season12SoloShowdownSchema,
+  },
+  season12BlastOff: {
+    url: "https://id.embark.games/the-finals/leaderboards/s12bo",
+    zodSchema: season12BlastOffSchema,
   },
 
   orf: {

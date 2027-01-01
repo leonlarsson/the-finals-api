@@ -71,6 +71,7 @@ import { season11SponsorUserSchema } from "../schemas/leaderboards/season11Spons
 import { season11TeamDeathmatchUserSchema } from "../schemas/leaderboards/season11TeamDeathmatch";
 import { season11WorldTourUserSchema } from "../schemas/leaderboards/season11WorldTour";
 import { season12UserSchema } from "../schemas/leaderboards/season12";
+import { season12BlastOffUserSchema } from "../schemas/leaderboards/season12BlastOff";
 import { season12PointBreakUserSchema } from "../schemas/leaderboards/season12PointBreak";
 import { season12PowerShiftUserSchema } from "../schemas/leaderboards/season12PowerShift";
 import { season12QuickCashUserSchema } from "../schemas/leaderboards/season12QuickCash";
@@ -1054,6 +1055,20 @@ export const leaderboardApiRoutes: BaseAPIRoute[] = [
       zodSchemaOpenApi: season12SoloShowdownUserSchema,
     },
     embarkApi.season12SoloShowdown,
+  ),
+  createLiveLeaderboard(
+    {
+      id: "s12blastoff",
+      availablePlatforms: ["crossplay"],
+      hasClubData: true,
+      metadata: {
+        summary: "Season 12 Blast Off",
+        description: "Get leaderboard data from the twelfth season of THE FINALS - Blast Off.",
+        tags: ["Leaderboards"],
+      },
+      zodSchemaOpenApi: season12BlastOffUserSchema,
+    },
+    embarkApi.season12BlastOff,
   ),
 
   // Special leaderboards not tied to a season
